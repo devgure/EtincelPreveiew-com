@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spark Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&display=swap');
+        
+        :root {
+            --primary-dark: #1a1a1a;
+            --primary-light: #fafafa;
+            --accent-rose: #e8c4b0;
+            --accent-sage: #a8b5a0;
+            --ai-blue: #4a90e2;
+            --blockchain-purple: #8b5a9f;
+            --premium-amber: #f4a261;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            padding-bottom: 100px;
+        }
+        
+        .font-display {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            border: 1px solid rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-label {
+            color: #6b7280;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .stat-change {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+        
+        .stat-change.positive {
+            color: #10b981;
+        }
+        
+        .stat-change.negative {
+            color: #ef4444;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            border: 1px solid rgba(0,0,0,0.05);
+            height: 300px;
+        }
+        
+        .user-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 1rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border: 1px solid rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .user-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .status-active {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .status-inactive {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .status-verified {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .nav-bottom {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(0,0,0,0.1);
+            z-index: 50;
+            padding: 1rem 0;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.25rem;
+            color: #666;
+            text-decoration: none;
+            font-size: 0.75rem;
+            transition: color 0.3s ease;
+        }
+        
+        .nav-item.active,
+        .nav-item:hover {
+            color: var(--ai-blue);
+        }
+        
+        .nav-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .tab-button {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .tab-button.active {
+            background: var(--ai-blue);
+            color: white;
+        }
+        
+        .tab-button:not(.active) {
+            color: #6b7280;
+        }
+        
+        .tab-button:not(.active):hover {
+            background: #f3f4f6;
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .ai-insight {
+            background: linear-gradient(135deg, rgba(74, 144, 226, 0.1), rgba(139, 90, 159, 0.1));
+            border-left: 4px solid var(--ai-blue);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .blockchain-status {
+            background: linear-gradient(135deg, rgba(139, 90, 159, 0.1), rgba(244, 162, 97, 0.1));
+            border-left: 4px solid var(--blockchain-purple);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .metric-trend {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .trend-up {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .trend-down {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .trend-stable {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        @media (max-width: 768px) {
+            .chart-container {
+                height: 250px;
+            }
+            
+            .stat-number {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-40">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <h1 class="font-display text-2xl font-bold text-gray-900">Spark Admin</h1>
+                <div class="flex items-center gap-4">
+                    <div class="blockchain-status p-2 rounded-lg text-sm">
+                        <span class="text-purple-600 font-semibold">⛓️ Blockchain Active</span>
+                    </div>
+                    <button onclick="refreshData()" class="p-2 text-gray-600 hover:text-blue-600 transition-colors">
+                        🔄
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Key Metrics -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <div class="stat-card">
+                <div class="stat-number text-blue-600" id="totalUsers">2,423,847</div>
+                <div class="stat-label">Total Users</div>
+                <div class="stat-change positive">
+                    <span>↗</span>
+                    <span>+12.5%</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-number text-green-600" id="activeUsers">1,847,392</div>
+                <div class="stat-label">Active Users</div>
+                <div class="stat-change positive">
+                    <span>↗</span>
+                    <span>+8.3%</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-number text-purple-600" id="dailyMatches">483,291</div>
+                <div class="stat-label">Daily Matches</div>
+                <div class="stat-change positive">
+                    <span>↗</span>
+                    <span>+15.7%</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-number text-amber-600" id="successRate">89.2%</div>
+                <div class="stat-label">Success Rate</div>
+                <div class="stat-change positive">
+                    <span>↗</span>
+                    <span>+2.1%</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI Insights -->
+        <div class="ai-insight mb-8">
+            <div class="flex items-start gap-3">
+                <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                    <span class="text-sm">🤖</span>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-gray-900 mb-1">AI Analytics Insight</h3>
+                    <p class="text-gray-600 text-sm">
+                        User engagement peaked at 7 PM yesterday with a 23% increase in match success rates. 
+                        The new compatibility algorithm shows 15% better performance in long-term relationship predictions.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Charts Section -->
+        <div class="grid lg:grid-cols-2 gap-6 mb-8">
+            <div class="chart-container">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">User Growth Trends</h3>
+                <div id="userGrowthChart" style="height: 220px;"></div>
+            </div>
+            
+            <div class="chart-container">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Match Success Analytics</h3>
+                <div id="matchSuccessChart" style="height: 220px;"></div>
+            </div>
+        </div>
+        
+        <!-- Tabs Section -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <!-- Tab Navigation -->
+            <div class="border-b border-gray-200 p-4">
+                <div class="flex gap-2 overflow-x-auto">
+                    <button class="tab-button active" onclick="switchTab('users')">User Management</button>
+                    <button class="tab-button" onclick="switchTab('verification')">Verification Queue</button>
+                    <button class="tab-button" onclick="switchTab('reports')">Reports & Safety</button>
+                    <button class="tab-button" onclick="switchTab('ai')">AI Performance</button>
+                    <button class="tab-button" onclick="switchTab('blockchain')">Blockchain Status</button>
+                </div>
+            </div>
+            
+            <!-- Tab Content -->
+            <div class="p-6">
+                <!-- Users Tab -->
+                <div id="usersTab" class="tab-content active">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-semibold text-gray-900">Recent Users</h3>
+                        <div class="flex gap-2">
+                            <input type="text" placeholder="Search users..." class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors">
+                                Search
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4" id="usersList">
+                        <!-- Users will be populated here -->
+                    </div>
+                </div>
+                
+                <!-- Verification Tab -->
+                <div id="verificationTab" class="tab-content">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-semibold text-gray-900">Verification Queue</h3>
+                        <div class="text-sm text-gray-600">
+                            <span class="metric-trend trend-up">12 pending</span>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4" id="verificationQueue">
+                        <!-- Verification items will be populated here -->
+                    </div>
+                </div>
+                
+                <!-- Reports Tab -->
+                <div id="reportsTab" class="tab-content">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-semibold text-gray-900">Safety Reports</h3>
+                        <div class="text-sm text-gray-600">
+                            <span class="metric-trend trend-stable">3 this week</span>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4" id="reportsList">
+                        <!-- Reports will be populated here -->
+                    </div>
+                </div>
+                
+                <!-- AI Performance Tab -->
+                <div id="aiTab" class="tab-content">
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="chart-container">
+                            <h4 class="text-lg font-semibold text-gray-900 mb-4">AI Model Accuracy</h4>
+                            <div id="aiAccuracyChart" style="height: 200px;"></div>
+                        </div>
+                        
+                        <div class="chart-container">
+                            <h4 class="text-lg font-semibold text-gray-900 mb-4">Response Time Trends</h4>
+                            <div id="aiResponseChart" style="height: 200px;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 p-4 bg-gray-50 rounded-xl">
+                        <h4 class="font-semibold text-gray-900 mb-2">Model Performance Summary</h4>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                            <div>
+                                <div class="text-2xl font-bold text-blue-600">94.7%</div>
+                                <div class="text-gray-600">Match Accuracy</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-green-600">0.23s</div>
+                                <div class="text-gray-600">Avg Response</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-purple-600">99.9%</div>
+                                <div class="text-gray-600">Uptime</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-amber-600">2.1M</div>
+                                <div class="text-gray-600">Daily Predictions</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Blockchain Tab -->
+                <div id="blockchainTab" class="tab-content">
+                    <div class="grid md:grid-cols-2 gap-6 mb-6">
+                        <div class="blockchain-status p-4 rounded-xl">
+                            <h4 class="font-semibold text-gray-900 mb-2">Network Status</h4>
+                            <div class="space-y-2 text-sm">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Current Block:</span>
+                                    <span class="font-semibold">#15,847,392</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Verifications Today:</span>
+                                    <span class="font-semibold text-green-600">12,847</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Network Health:</span>
+                                    <span class="font-semibold text-green-600">Excellent</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="blockchain-status p-4 rounded-xl">
+                            <h4 class="font-semibold text-gray-900 mb-2">Security Metrics</h4>
+                            <div class="space-y-2 text-sm">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Fake Profiles Blocked:</span>
+                                    <span class="font-semibold text-red-600">1,247</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Verification Success:</span>
+                                    <span class="font-semibold text-green-600">98.7%</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Trust Score Avg:</span>
+                                    <span class="font-semibold">8.9/10</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-50 p-4 rounded-xl">
+                        <h4 class="font-semibold text-gray-900 mb-2">Recent Blockchain Transactions</h4>
+                        <div class="space-y-2 text-sm font-mono">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">0x7a8b9c2d3e4f5g6h7i8j9k0l1m2n3o4p5q6r7s8t9u0v1w2x3y4z5</span>
+                                <span class="text-green-600">Verified ✓</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">0x9b0c1d2e3f4g5h6i7j8k9l0m1n2o3p4q5r6s7t8u9v0w1x2y3z4a5b6</span>
+                                <span class="text-green-600">Verified ✓</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">0x1c2d3e4f5g6h7i8j9k0l1m2n3o4p5q6r7s8t9u0v1w2x3y4z5a6b7c8</span>
+                                <span class="text-green-600">Verified ✓</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Bottom Navigation -->
+    <nav class="nav-bottom">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-around items-center">
+                <a href="index.html" class="nav-item">
+                    <div class="nav-icon">🏠</div>
+                    <span>Home</span>
+                </a>
+                <a href="matching.html" class="nav-item">
+                    <div class="nav-icon">💕</div>
+                    <span>Match</span>
+                </a>
+                <a href="admin.html" class="nav-item active">
+                    <div class="nav-icon">📊</div>
+                    <span>Admin</span>
+                </a>
+                <a href="#" onclick="Spark.showComingSoon()" class="nav-item">
+                    <div class="nav-icon">👤</div>
+                    <span>Profile</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+    
+    <script src="main.js"></script>
+    <script>
+        // Admin Dashboard Logic
+        let currentTab = 'users';
+        
+        // Sample data
+        const users = [
+            {
+                id: 1,
+                name: "Sarah Johnson",
+                email: "sarah.j@example.com",
+                status: "active",
+                verified: true,
+                joinDate: "2024-01-15",
+                matches: 23,
+                lastActive: "2 hours ago"
+            },
+            {
+                id: 2,
+                name: "Mike Chen",
+                email: "mike.chen@example.com",
+                status: "active",
+                verified: true,
+                joinDate: "2024-02-03",
+                matches: 18,
+                lastActive: "1 day ago"
+            },
+            {
+                id: 3,
+                name: "Emma Wilson",
+                email: "emma.w@example.com",
+                status: "inactive",
+                verified: false,
+                joinDate: "2024-01-28",
+                matches: 5,
+                lastActive: "1 week ago"
+            },
+            {
+                id: 4,
+                name: "Alex Rodriguez",
+                email: "alex.r@example.com",
+                status: "active",
+                verified: true,
+                joinDate: "2024-02-10",
+                matches: 31,
+                lastActive: "30 minutes ago"
+            },
+            {
+                id: 5,
+                name: "Lisa Park",
+                email: "lisa.park@example.com",
+                status: "active",
+                verified: true,
+                joinDate: "2024-01-20",
+                matches: 27,
+                lastActive: "3 hours ago"
+            }
+        ];
+        
+        const verificationQueue = [
+            {
+                id: 1,
+                user: "David Kim",
+                method: "facial_recognition",
+                submitted: "2024-02-15 14:30",
+                status: "pending",
+                confidence: 0.95
+            },
+            {
+                id: 2,
+                user: "Rachel Green",
+                method: "document_verification",
+                submitted: "2024-02-15 16:45",
+                status: "pending",
+                confidence: 0.92
+            },
+            {
+                id: 3,
+                user: "Tom Wilson",
+                method: "facial_recognition",
+                submitted: "2024-02-15 18:20",
+                status: "pending",
+                confidence: 0.88
+            }
+        ];
+        
+        const reports = [
+            {
+                id: 1,
+                reporter: "User #1234",
+                reported: "User #5678",
+                reason: "Inappropriate content",
+                status: "under_review",
+                timestamp: "2024-02-15 10:30"
+            },
+            {
+                id: 2,
+                reporter: "User #9012",
+                reported: "User #3456",
+                reason: "Fake profile",
+                status: "resolved",
+                timestamp: "2024-02-14 15:20"
+            }
+        ];
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            populateUsersList();
+            populateVerificationQueue();
+            populateReportsList();
+            startRealTimeUpdates();
+        });
+        
+        function initializeCharts() {
+            // User Growth Chart
+            const userGrowthChart = echarts.init(document.getElementById('userGrowthChart'));
+            const userGrowthOption = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'cross'
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                    axisLine: {
+                        lineStyle: {
+                            color: '#e5e7eb'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#6b7280'
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: {
+                        lineStyle: {
+                            color: '#e5e7eb'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#6b7280'
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: '#f3f4f6'
+                        }
+                    }
+                },
+                series: [{
+                    name: 'New Users',
+                    type: 'line',
+                    smooth: true,
+                    data: [120000, 132000, 101000, 134000, 90000, 230000, 210000, 220000, 182000, 191000, 234000, 290000],
+                    lineStyle: {
+                        color: '#4a90e2',
+                        width: 3
+                    },
+                    areaStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0,
+                            y: 0,
+                            x2: 0,
+                            y2: 1,
+                            colorStops: [{
+                                offset: 0, color: 'rgba(74, 144, 226, 0.3)'
+                            }, {
+                                offset: 1, color: 'rgba(74, 144, 226, 0.05)'
+                            }]
+                        }
+                    }
+                }]
+            };
+            userGrowthChart.setOption(userGrowthOption);
+            
+            // Match Success Chart
+            const matchSuccessChart = echarts.init(document.getElementById('matchSuccessChart'));
+            const matchSuccessOption = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{a} <br/>{b}: {c} ({d}%)'
+                },
+                series: [{
+                    name: 'Match Outcomes',
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['50%', '50%'],
+                    data: [
+                        {value: 892, name: 'Successful Matches', itemStyle: {color: '#10b981'}},
+                        {value: 108, name: 'No Response', itemStyle: {color: '#f59e0b'}},
+                        {value: 45, name: 'Reported', itemStyle: {color: '#ef4444'}}
+                    ],
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowOffsetX: 0,
+                            shadowColor: 'rgba(0, 0, 0, 0.5)'
+                        }
+                    }
+                }]
+            };
+            matchSuccessChart.setOption(matchSuccessOption);
+            
+            // AI Accuracy Chart
+            const aiAccuracyChart = echarts.init(document.getElementById('aiAccuracyChart'));
+            const aiAccuracyOption = {
+                tooltip: {
+                    trigger: 'axis'
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    axisLine: {
+                        lineStyle: {
+                            color: '#e5e7eb'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#6b7280'
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    min: 90,
+                    max: 100,
+                    axisLine: {
+                        lineStyle: {
+                            color: '#e5e7eb'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#6b7280'
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: '#f3f4f6'
+                        }
+                    }
+                },
+                series: [{
+                    name: 'Accuracy %',
+                    type: 'bar',
+                    data: [94.2, 95.1, 94.8, 95.3, 94.9, 95.2, 94.7],
+                    itemStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0,
+                            y: 0,
+                            x2: 0,
+                            y2: 1,
+                            colorStops: [{
+                                offset: 0, color: '#4a90e2'
+                            }, {
+                                offset: 1, color: '#8b5a9f'
+                            }]
+                        }
+                    }
+                }]
+            };
+            aiAccuracyChart.setOption(aiAccuracyOption);
+            
+            // AI Response Time Chart
+            const aiResponseChart = echarts.init(document.getElementById('aiResponseChart'));
+            const aiResponseOption = {
+                tooltip: {
+                    trigger: 'axis'
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+                    axisLine: {
+                        lineStyle: {
+                            color: '#e5e7eb'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#6b7280'
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: {
+                        lineStyle: {
+                            color: '#e5e7eb'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#6b7280',
+                        formatter: '{value}s'
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: '#f3f4f6'
+                        }
+                    }
+                },
+                series: [{
+                    name: 'Response Time',
+                    type: 'line',
+                    smooth: true,
+                    data: [0.18, 0.15, 0.22, 0.28, 0.31, 0.25],
+                    lineStyle: {
+                        color: '#8b5a9f',
+                        width: 3
+                    },
+                    areaStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0,
+                            y: 0,
+                            x2: 0,
+                            y2: 1,
+                            colorStops: [{
+                                offset: 0, color: 'rgba(139, 90, 159, 0.3)'
+                            }, {
+                                offset: 1, color: 'rgba(139, 90, 159, 0.05)'
+                            }]
+                        }
+                    }
+                }]
+            };
+            aiResponseChart.setOption(aiResponseOption);
+            
+            // Make charts responsive
+            window.addEventListener('resize', function() {
+                userGrowthChart.resize();
+                matchSuccessChart.resize();
+                aiAccuracyChart.resize();
+                aiResponseChart.resize();
+            });
+        }
+        
+        function populateUsersList() {
+            const usersList = document.getElementById('usersList');
+            usersList.innerHTML = users.map(user => `
+                <div class="user-card">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold">
+                                ${user.name.split(' ').map(n => n[0]).join('')}
+                            </div>
+                            <div>
+                                <div class="font-semibold text-gray-900">${user.name}</div>
+                                <div class="text-sm text-gray-600">${user.email}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="status-badge status-${user.status}">${user.status}</span>
+                            ${user.verified ? '<span class="status-badge status-verified">verified</span>' : ''}
+                        </div>
+                    </div>
+                    <div class="mt-3 flex justify-between items-center text-sm text-gray-600">
+                        <span>Joined ${user.joinDate}</span>
+                        <span>${user.matches} matches</span>
+                        <span>Last active: ${user.lastActive}</span>
+                    </div>
+                    <div class="mt-3 flex gap-2">
+                        <button onclick="viewUser(${user.id})" class="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-semibold hover:bg-blue-200 transition-colors">
+                            View Profile
+                        </button>
+                        <button onclick="toggleUserStatus(${user.id})" class="px-3 py-1 bg-gray-100 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-200 transition-colors">
+                            ${user.status === 'active' ? 'Deactivate' : 'Activate'}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function populateVerificationQueue() {
+            const verificationQueue = document.getElementById('verificationQueue');
+            verificationQueue.innerHTML = window.verificationQueue.map(item => `
+                <div class="user-card">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-600 rounded-full flex items-center justify-center text-white font-semibold">
+                                ${item.user.split(' ').map(n => n[0]).join('')}
+                            </div>
+                            <div>
+                                <div class="font-semibold text-gray-900">${item.user}</div>
+                                <div class="text-sm text-gray-600">${item.method.replace('_', ' ').toUpperCase()}</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-sm text-gray-600">${item.submitted}</div>
+                            <div class="text-sm font-semibold text-blue-600">${(item.confidence * 100).toFixed(1)}% confidence</div>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex gap-2">
+                        <button onclick="approveVerification(${item.id})" class="px-3 py-1 bg-green-100 text-green-700 rounded-lg text-sm font-semibold hover:bg-green-200 transition-colors">
+                            Approve
+                        </button>
+                        <button onclick="rejectVerification(${item.id})" class="px-3 py-1 bg-red-100 text-red-700 rounded-lg text-sm font-semibold hover:bg-red-200 transition-colors">
+                            Reject
+                        </button>
+                        <button onclick="reviewVerification(${item.id})" class="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-semibold hover:bg-blue-200 transition-colors">
+                            Review
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function populateReportsList() {
+            const reportsList = document.getElementById('reportsList');
+            reportsList.innerHTML = reports.map(report => `
+                <div class="user-card">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="font-semibold text-gray-900">Report #${report.id}</div>
+                            <div class="text-sm text-gray-600">${report.reporter} reported ${report.reported}</div>
+                            <div class="text-sm text-gray-500">${report.reason}</div>
+                        </div>
+                        <div class="text-right">
+                            <span class="status-badge status-${report.status === 'resolved' ? 'verified' : 'inactive'}">${report.status}</span>
+                            <div class="text-sm text-gray-600 mt-1">${report.timestamp}</div>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex gap-2">
+                        <button onclick="investigateReport(${report.id})" class="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-semibold hover:bg-blue-200 transition-colors">
+                            Investigate
+                        </button>
+                        <button onclick="resolveReport(${report.id})" class="px-3 py-1 bg-green-100 text-green-700 rounded-lg text-sm font-semibold hover:bg-green-200 transition-colors">
+                            Resolve
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function switchTab(tabName) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            
+            currentTab = tabName;
+        }
+        
+        function refreshData() {
+            // Simulate data refresh
+            const button = event.target;
+            button.style.animation = 'spin 1s linear infinite';
+            
+            setTimeout(() => {
+                button.style.animation = '';
+                
+                // Update some metrics
+                const totalUsers = document.getElementById('totalUsers');
+                const currentValue = parseInt(totalUsers.textContent.replace(/,/g, ''));
+                const newValue = currentValue + Math.floor(Math.random() * 100);
+                totalUsers.textContent = newValue.toLocaleString();
+                
+                // Show success message
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
+                notification.textContent = 'Data refreshed successfully!';
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000);
+            }, 1000);
+        }
+        
+        function startRealTimeUpdates() {
+            // Simulate real-time updates
+            setInterval(() => {
+                const activeUsers = document.getElementById('activeUsers');
+                const currentValue = parseInt(activeUsers.textContent.replace(/,/g, ''));
+                const change = Math.floor(Math.random() * 20) - 10; // -10 to +10
+                const newValue = Math.max(0, currentValue + change);
+                activeUsers.textContent = newValue.toLocaleString();
+                
+                const dailyMatches = document.getElementById('dailyMatches');
+                const matchesValue = parseInt(dailyMatches.textContent.replace(/,/g, ''));
+                const matchesChange = Math.floor(Math.random() * 50) - 25; // -25 to +25
+                const newMatchesValue = Math.max(0, matchesValue + matchesChange);
+                dailyMatches.textContent = newMatchesValue.toLocaleString();
+            }, 5000);
+        }
+        
+        // Action functions
+        function viewUser(userId) {
+            const user = users.find(u => u.id === userId);
+            alert(`Viewing profile for ${user.name}\nEmail: ${user.email}\nStatus: ${user.status}\nVerified: ${user.verified}`);
+        }
+        
+        function toggleUserStatus(userId) {
+            const user = users.find(u => u.id === userId);
+            user.status = user.status === 'active' ? 'inactive' : 'active';
+            populateUsersList();
+        }
+        
+        function approveVerification(id) {
+            const index = window.verificationQueue.findIndex(item => item.id === id);
+            if (index !== -1) {
+                window.verificationQueue.splice(index, 1);
+                populateVerificationQueue();
+                
+                // Show success message
+                showNotification('Verification approved successfully!', 'success');
+            }
+        }
+        
+        function rejectVerification(id) {
+            const index = window.verificationQueue.findIndex(item => item.id === id);
+            if (index !== -1) {
+                window.verificationQueue.splice(index, 1);
+                populateVerificationQueue();
+                
+                // Show success message
+                showNotification('Verification rejected', 'error');
+            }
+        }
+        
+        function reviewVerification(id) {
+            const item = window.verificationQueue.find(item => item.id === id);
+            alert(`Reviewing verification for ${item.user}\nMethod: ${item.method}\nConfidence: ${(item.confidence * 100).toFixed(1)}%`);
+        }
+        
+        function investigateReport(reportId) {
+            const report = reports.find(r => r.id === reportId);
+            alert(`Investigating report #${report.id}\nReporter: ${report.reporter}\nReported: ${report.reported}\nReason: ${report.reason}`);
+        }
+        
+        function resolveReport(reportId) {
+            const report = reports.find(r => r.id === reportId);
+            report.status = 'resolved';
+            populateReportsList();
+            showNotification('Report resolved successfully!', 'success');
+        }
+        
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+            notification.className = `fixed top-4 right-4 ${bgColor} text-white px-4 py-2 rounded-lg shadow-lg z-50`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+        
+        // Add CSS for spin animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes spin {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
